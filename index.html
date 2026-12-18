@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정비례 — 물이 차는 수조</title>
+<style>
+  body{margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:#EEF2FB; color:#1E2A4A}
+  main{max-width:720px; margin:24px auto; background:#fff; border-radius:16px; padding:28px 32px; box-shadow:0 8px 30px rgba(30,42,74,.08)}
+  h1{font-size:24px; margin:0 0 6px}
+  .lead{margin:0 0 20px; color:#5B6785; line-height:1.6}
+  .who{display:flex; gap:12px; margin-bottom:20px}
+  .who label{font-weight:700}
+  .who input{width:64px; font-size:16px; padding:6px 8px; border:1px solid #C9D2E8; border-radius:8px}
+  table{border-collapse:collapse; margin:8px 0 10px}
+  th,td{border:1px solid #C9D2E8; padding:8px 12px; text-align:center; min-width:56px}
+  th{background:#F3F6FD}
+  td input{width:56px; font-size:16px; text-align:center; padding:4px; border:1px solid #C9D2E8; border-radius:6px}
+  td input.ok{border-color:#0CA678; background:#E6FCF5}
+  td input.no{border-color:#E03131; background:#FFF5F5}
+  .q{margin-top:22px}
+  .q b{display:block; margin-bottom:8px}
+  textarea{width:100%; box-sizing:border-box; min-height:72px; font:inherit; padding:8px 10px; border:1px solid #C9D2E8; border-radius:8px}
+  button{font:inherit; font-weight:700; color:#fff; background:#4263EB; border:0; border-radius:10px; padding:10px 20px; cursor:pointer}
+  #msg{margin-left:12px; font-weight:700}
+  .send{margin-top:22px}
+  button:disabled{background:#A5B4FC; cursor:default}
+  #sendMsg{margin-left:12px; font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>정비례 — 물이 차는 수조</h1>
+  <p class="lead">빈 수조에 1분에 3 L씩 물을 넣습니다. 물을 넣은 시간을 x분, 수조에 든 물의 양을 y L라고 할 때, 표를 채우고 물음에 답하세요.</p>
+  <div class="who"><label>반 <input id="cls" inputmode="numeric"></label><label>번호 <input id="num" inputmode="numeric"></label></div>
+  <table>
+    <tr><th>x (분)</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>y (L)</th><td>3</td><td><input data-x="2" inputmode="numeric"></td><td><input data-x="3" inputmode="numeric"></td><td><input data-x="4" inputmode="numeric"></td><td><input data-x="5" inputmode="numeric"></td></tr>
+  </table>
+  <button id="check">표 확인하기</button><span id="msg"></span>
+  <div class="q"><b>1. x가 2배, 3배, 4배, …가 되면 y는 어떻게 되나요?</b><textarea id="a1"></textarea></div>
+  <div class="q"><b>2. x와 y 사이의 관계를 식으로 나타내고, 그렇게 생각한 이유를 쓰세요.</b><textarea id="a2"></textarea></div>
+  <div class="send"><button id="submit">제출하기</button><span id="sendMsg"></span></div>
+</main>
+<script>
+  var cells = document.querySelectorAll('td input');
+  document.getElementById('check').addEventListener('click', function () {
+    var right = 0;
+    cells.forEach(function (c) {
+      var ok = c.value.trim() !== '' && Number(c.value) === 3 * Number(c.dataset.x);
+      c.className = ok ? 'ok' : 'no';
+      if (ok) right++;
+    });
+    document.getElementById('msg').textContent = right === cells.length
+      ? '모두 맞았어요. 이제 아래 물음에 답해 보세요.'
+      : (cells.length - right) + '칸을 다시 생각해 보세요.';
+  });
+
+  // ── 구글 시트로 제출 ──
+  var WEB_APP_URL = '여기에_웹앱_주소';
+  var submitBtn = document.getElementById('submit');
+  var sendMsg = document.getElementById('sendMsg');
+  function val(id) { return document.getElementById(id).value.trim(); }
+  function cell(x) { return document.querySelector('td input[data-x="' + x + '"]').value.trim(); }
+
+  submitBtn.addEventListener('click', function () {
+    if (val('cls') === '' || val('num') === '') {
+      sendMsg.style.color = '#E03131';
+      sendMsg.textContent = '반과 번호를 먼저 써 주세요.';
+      return;
+    }
+    if (WEB_APP_URL.indexOf('https://') !== 0) {
+      sendMsg.style.color = '#E03131';
+      sendMsg.textContent = '아직 제출 주소가 설정되지 않았어요. 선생님께 알려 주세요.';
+      return;
+    }
+    var data = {
+      cls: val('cls'), num: val('num'),
+      y2: cell(2), y3: cell(3), y4: cell(4), y5: cell(5),
+      a1: val('a1'), a2: val('a2')
+    };
+    submitBtn.disabled = true;
+    sendMsg.style.color = '#5B6785';
+    sendMsg.textContent = '보내는 중…';
+    fetch(WEB_APP_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    }).then(function () {
+      sendMsg.style.color = '#0CA678';
+      sendMsg.textContent = '제출했어요 ✓';
+    }).catch(function () {
+      sendMsg.style.color = '#E03131';
+      sendMsg.textContent = '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    }).then(function () {
+      submitBtn.disabled = false;
+    });
+  });
+</script>
+</body>
+</html>
